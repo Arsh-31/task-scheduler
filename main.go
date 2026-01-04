@@ -12,32 +12,21 @@ type Task struct {
 }
 
 func main() {
-	tasks := []Task{} // task slice
-	task1 := Task{"one", time.Now().Add(5 * time.Second), func() {
+	s := &Scheduler{}
+
+	s.AddTask(Task{"one", time.Now().Add(5 * time.Second), func() {
 		fmt.Println("Task 1 is executing!!")
-	}}
+	}})
 
-	task2 := Task{"two", time.Now(), func() {
+	s.AddTask(Task{"two", time.Now(), func() {
 		fmt.Println("Task 2 is executing!!")
-	}}
+	}})
 
-	task3 := Task{"three", time.Now().Add(2 * time.Second), func() {
-		fmt.Println("Task 3 is xcecuting!!")
-	}}
+	s.AddTask(Task{"three", time.Now().Add(2 * time.Second), func() {
+		fmt.Println("Task 3 is executing!!")
+	}})
 
-	tasks = append(tasks, task1, task2, task3) // adding tasks to the 'tasks' slice
-
-	// fmt.Println(tasks)
-
-	var nextTask Task
-	for len(tasks) > 0 {
-		nextTask, tasks = getNextTask(tasks)
-
-		fmt.Println("\nNext task: ", nextTask.ID)
-
-		time.Sleep(time.Until(nextTask.ExecuteAt))
-		nextTask.Job()
-	}
+	s.Run()
 }
 
 func getNextTask(tasks []Task) (Task, []Task) {
@@ -56,4 +45,27 @@ func getNextTask(tasks []Task) (Task, []Task) {
 
 	// returning tasks because slices are passed by values if if changes are made to data here, they need to be sent back
 	return next, tasks
+}
+
+type Scheduler struct {
+	tasks []Task
+}
+
+// separate code so main doesnt halt execution for any task
+func (s *Scheduler) Run() {
+	for len(s.tasks) > 0 {
+		var nextTask Task
+		nextTask, s.tasks = getNextTask(s.tasks)
+
+		fmt.Println("\nNext task: ", nextTask.ID)
+
+		wait := time.Until(nextTask.ExecuteAt)
+		time.Sleep(wait)
+
+		nextTask.Job()
+	}
+}
+
+func (s *Scheduler) AddTask(task Task) {
+	s.tasks = append(s.tasks, task)
 }
